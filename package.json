@@ -1,0 +1,17 @@
+{
+  "name": "real-you",
+  "version": "1.0.0",
+  "description": "Real You - anonymous text chat with strangers, matched by interests and country",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
