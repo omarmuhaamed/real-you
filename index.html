@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Real You - talk to someone new</title>
+<meta name="description" content="Real You: anonymous text chat with a stranger who shares your interests. No video, no sign-up.">
+<meta name="theme-color" content="#16141C">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #16141C;
+    --ink-2: #4A4756;
+    --ink-3: #8B8798;
+    --paper: #F6F3EC;
+    --card: #FFFFFF;
+    --line: #E4DFD3;
+    --you: #FF5A3C;      /* coral: "you" */
+    --you-soft: #FFE7E0;
+    --them: #1F8A7A;     /* teal: the stranger */
+    --them-soft: #E1F2EE;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font: 16px/1.55 "Segoe UI", system-ui, -apple-system, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+    display: flex; flex-direction: column;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px; background: var(--ink); color: #fff; flex: none;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; background: none; border: 0; padding: 0; color: inherit; }
+  .brand svg { width: 34px; height: 34px; flex: none; }
+  .brand b { font-size: 21px; font-weight: 800; letter-spacing: -.02em; direction: ltr; }
+  .brand b span { color: var(--you); }
+  .spacer { flex: 1; }
+  .online { font-size: 14px; color: #CFCBDA; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .online i { width: 8px; height: 8px; border-radius: 50%; background: #55D6A0; display: block; }
+  .online.off i { background: #8B8798; }
+  .lang { background: transparent; border: 1px solid #4A4756; color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 14px; cursor: pointer; }
+  .lang:hover { border-color: #fff; }
+
+  /* ---------- Home ---------- */
+  #home { flex: 1; overflow: auto; padding: 36px 20px 28px; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: clamp(34px, 7vw, 52px); line-height: 1.08; margin: 0 0 12px; letter-spacing: -.03em; font-weight: 800; }
+  h1 em { font-style: normal; color: var(--you); }
+  .sub { color: var(--ink-2); font-size: 18px; margin: 0 0 26px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .field + .field { margin-top: 20px; }
+  label.h, .h { display: block; font-weight: 700; margin-bottom: 7px; }
+  .hint { color: var(--ink-3); font-size: 14px; margin-top: 6px; }
+  .chips {
+    display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+    border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; min-height: 50px; cursor: text;
+    background: #fff;
+  }
+  .chips:focus-within { border-color: var(--ink); }
+  .chip { background: var(--you-soft); color: #9C2A14; border-radius: 999px; padding: 3px 6px 3px 12px; font-size: 15px; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+  [dir=rtl] .chip { padding: 3px 12px 3px 6px; }
+  .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip button { border: 0; background: none; cursor: pointer; color: inherit; font-size: 17px; line-height: 1; padding: 2px 5px; border-radius: 50%; }
+  .chip button:hover { background: rgba(0,0,0,.08); }
+  .chips input { border: 0; outline: 0; flex: 1; min-width: 130px; padding: 5px 2px; background: transparent; }
+  select {
+    width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff;
+  }
+  select:focus { outline: 0; border-color: var(--ink); }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; }
+  .seg span {
+    display: block; text-align: center; padding: 10px 6px; border: 1.5px solid var(--line); border-radius: 12px;
+    cursor: pointer; font-size: 15px; background: #fff;
+  }
+  .seg input:checked + span { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .seg input:focus-visible + span { outline: 2px solid var(--you); outline-offset: 2px; }
+  #wantCountry { margin-top: 8px; }
+  .age { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; cursor: pointer; }
+  .age input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--you); flex: none; }
+  .btn {
+    border: 0; border-radius: 12px; padding: 13px 20px; font-weight: 700; cursor: pointer;
+    background: var(--you); color: #fff;
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:disabled { background: #D9D4C8; color: #8B8798; cursor: not-allowed; filter: none; }
+  #start { width: 100%; font-size: 18px; margin-top: 22px; padding: 15px; }
+  .rules { color: var(--ink-3); font-size: 14px; margin: 18px 2px 0; }
+  .legal { margin-top: 10px; } .legal a { color: var(--ink-2); }
+
+  /* ---------- Chat ---------- */
+  #chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--card); font-size: 14px; color: var(--ink-2); flex: none; }
+  .bar .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .link { background: none; border: 0; color: var(--ink-3); cursor: pointer; text-decoration: underline; padding: 4px; font-size: 14px; }
+  .link:hover { color: #B3261E; }
+  #log { flex: 1; overflow-y: auto; padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 6px; }
+  .inner { width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+  .sys { color: var(--ink-3); font-size: 14px; text-align: center; padding: 4px 0; }
+  .sys.strong { color: var(--ink-2); font-weight: 600; }
+  .msg { max-width: 78%; padding: 8px 13px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg small { display: block; font-size: 12px; font-weight: 700; margin-bottom: 1px; }
+  .msg.me { align-self: flex-end; background: var(--you-soft); border-end-end-radius: 5px; }
+  .msg.me small { color: #C23A1F; }
+  .msg.them { align-self: flex-start; background: var(--them-soft); border-end-start-radius: 5px; }
+  .msg.them small { color: var(--them); }
+  #typing { height: 22px; font-size: 14px; color: var(--them); padding: 0 16px; flex: none; }
+  #typing div { max-width: 760px; margin: 0 auto; }
+  .compose { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); flex: none; align-items: stretch; }
+  .compose textarea {
+    flex: 1; resize: none; border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 12px; height: 50px; min-width: 0;
+  }
+  .compose textarea:focus { outline: 0; border-color: var(--ink); }
+  .compose textarea:disabled { background: #F2EFE7; }
+  #stop { background: var(--ink); min-width: 92px; padding: 8px 12px; line-height: 1.15; }
+  #stop.sure { background: #B3261E; }
+  #stop.new { background: var(--them); }
+  #stop small { display: block; font-weight: 400; font-size: 11px; opacity: .7; }
+  @media (max-width: 520px) {
+    .seg span { font-size: 14px; padding: 10px 2px; }
+    #stop { min-width: 74px; }
+    .msg { max-width: 88%; }
+    #stop small { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="brand" id="brand" aria-label="Real You">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M6 5h20a8 8 0 0 1 8 8v7a8 8 0 0 1-8 8H16l-7 6v-6.4A8 8 0 0 1 3 20v-7a8 8 0 0 1 3-8z" fill="#FF5A3C"/>
+      <circle cx="18.5" cy="16.5" r="5.2" fill="#16141C"/>
+      <circle cx="18.5" cy="16.5" r="2" fill="#fff"/>
+    </svg>
+    <b>real<span>you</span></b>
+  </button>
+  <div class="spacer"></div>
+  <div class="online off" id="online"><i></i><span id="onlineText"></span></div>
+  <button class="lang" id="lang"></button>
+</header>
+
+<main id="home">
+  <div class="wrap">
+    <h1 id="h1"></h1>
+    <p class="sub" data-t="tagline"></p>
+
+    <div class="card">
+      <div class="field">
+        <label class="h" for="interestInput" data-t="interestsLabel"></label>
+        <div class="chips" id="chips"><input id="interestInput" maxlength="30" autocomplete="off" enterkeyhint="done"></div>
+        <div class="hint" data-t="interestsHint"></div>
+      </div>
+
+      <div class="field">
+        <label class="h" for="country" data-t="countryLabel"></label>
+        <select id="country"></select>
+      </div>
+
+      <div class="field">
+        <span class="h" data-t="matchLabel"></span>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="want" value="any" checked><span data-t="any"></span></label>
+          <label><input type="radio" name="want" value="same"><span data-t="same"></span></label>
+          <label><input type="radio" name="want" value="pick"><span data-t="pick"></span></label>
+        </div>
+        <select id="wantCountry" hidden></select>
+      </div>
+
+      <div class="field">
+        <label class="age"><input type="checkbox" id="age"><span data-t="age"></span></label>
+      </div>
+
+      <button class="btn" id="start" disabled data-t="start"></button>
+    </div>
+    <p class="rules" data-t="rules"></p>
+    <p class="rules legal"><a href="terms.html" data-t="termsLink"></a> · <a href="privacy.html" data-t="privacyLink"></a></p>
+  </div>
+</main>
+
+<main id="chat" hidden>
+  <div class="bar">
+    <div class="who" id="who"></div>
+    <button class="link" id="report" data-t="report" hidden></button>
+  </div>
+  <div id="log"><div class="inner" id="inner"></div></div>
+  <div id="typing"><div id="typingText"></div></div>
+  <div class="compose">
+    <button class="btn" id="stop"></button>
+    <textarea id="text" maxlength="2000" disabled enterkeyhint="send"></textarea>
+    <button class="btn" id="send" disabled data-t="send"></button>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Text ----------
+  const T = {
+    en: {
+      h1: 'Be the <em>real you.</em>',
+      tagline: 'Talk to someone new. Text only, no sign-up, no profile.',
+      interestsLabel: 'What do you want to talk about?',
+      interestsPh: 'football, anime, startups…',
+      interestsHint: 'Type any keyword and press Enter. Leave it empty to meet anyone.',
+      countryLabel: 'Your country',
+      noCountry: 'Prefer not to say',
+      matchLabel: 'Match me with',
+      any: 'Anyone', same: 'My country', pick: 'A country I choose',
+      age: 'I am 18 or older, and I accept the Terms of Use and Privacy Policy.',
+      termsLink: 'Terms of Use', privacyLink: 'Privacy Policy',
+      start: 'Start chatting',
+      rules: 'Rules: you must be 18+. Don\'t share personal details like your full name, address or passwords. No threats, no harassment, nothing illegal. Use Report if someone crosses the line; reported chats may be reviewed.',
+      online: '{n} online', offline: 'connecting…',
+      waiting: 'Looking for someone…',
+      waitingInt: 'Looking for someone who likes the same things…',
+      matched: 'You are now talking to a stranger. Say hi!',
+      common: 'You both like: {x}',
+      from: 'Stranger is from {c}',
+      whoChat: 'Talking to a stranger', whoWait: 'Searching…', whoEnd: 'Chat ended',
+      typing: 'Stranger is typing…',
+      strangerLeft: 'Stranger has left the chat.',
+      youLeft: 'You left the chat.',
+      you: 'You', stranger: 'Stranger',
+      stop: 'Stop', sure: 'Sure?', next: 'New chat', esc: 'Esc',
+      send: 'Send', ph: 'Type a message…',
+      report: 'Report',
+      reportAsk: 'Report this stranger and end the chat?',
+      reported: 'Report sent. Thank you.',
+      banned: 'You have been temporarily blocked after several reports. Try again later.',
+      slow: 'You are sending messages too fast.',
+      tooMany: 'Too many tabs open from your connection.',
+      lost: 'Connection lost. Reconnecting…',
+      back: 'Connected again.',
+      langBtn: 'العربية',
+      newMsg: 'New message'
+    },
+    ar: {
+      h1: 'خليك <em>على حقيقتك.</em>',
+      tagline: 'اتكلم مع حد جديد. كتابة بس، من غير تسجيل ومن غير بروفايل.',
+      interestsLabel: 'عايز تتكلم في إيه؟',
+      interestsPh: 'كورة، أنمي، بيزنس…',
+      interestsHint: 'اكتب أي كلمة ودوس Enter. سيبها فاضية لو عايز تقابل أي حد.',
+      countryLabel: 'بلدك',
+      noCountry: 'مش عايز أحدد',
+      matchLabel: 'وصّلني بـ',
+      any: 'أي حد', same: 'نفس بلدي', pick: 'دولة أختارها',
+      age: 'عندي 18 سنة أو أكتر، وموافق على شروط الاستخدام وسياسة الخصوصية.',
+      termsLink: 'شروط الاستخدام', privacyLink: 'سياسة الخصوصية',
+      start: 'ابدأ الشات',
+      rules: 'القواعد: لازم يكون سنك 18+. متشاركش بيانات شخصية زي اسمك الكامل أو عنوانك أو أي باسورد. ممنوع التهديد والمضايقة وأي حاجة مخالفة للقانون. لو حد تجاوز دوس "بلّغ"، والمحادثات المبلَّغ عنها ممكن تتراجع.',
+      online: '{n} أونلاين', offline: 'جاري الاتصال…',
+      waiting: 'بندوّر على حد…',
+      waitingInt: 'بندوّر على حد بيحب نفس الحاجات…',
+      matched: 'انت دلوقتي بتكلم شخص غريب. قول أهلًا!',
+      common: 'انتو الاتنين بتحبوا: {x}',
+      from: 'الطرف التاني من {c}',
+      whoChat: 'بتكلم شخص غريب', whoWait: 'جاري البحث…', whoEnd: 'الشات انتهى',
+      typing: 'الطرف التاني بيكتب…',
+      strangerLeft: 'الطرف التاني خرج من الشات.',
+      youLeft: 'انت خرجت من الشات.',
+      you: 'انت', stranger: 'غريب',
+      stop: 'إنهاء', sure: 'متأكد؟', next: 'شات جديد', esc: 'Esc',
+      send: 'ابعت', ph: 'اكتب رسالة…',
+      report: 'بلّغ',
+      reportAsk: 'تبلّغ عن الشخص ده وتنهي الشات؟',
+      reported: 'البلاغ اتبعت. شكرًا.',
+      banned: 'اتحظرت مؤقتًا بعد كذا بلاغ. جرّب تاني بعدين.',
+      slow: 'انت بتبعت رسايل بسرعة زيادة.',
+      tooMany: 'فيه تابات كتير مفتوحة من نفس الاتصال.',
+      lost: 'الاتصال اتقطع. بنحاول نرجّعه…',
+      back: 'الاتصال رجع.',
+      langBtn: 'English',
+      newMsg: 'رسالة جديدة'
+    }
+  };
+
+  const CODES = ('AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW').split(' ');
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem('ry_' + k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem('ry_' + k, v); } catch {} }
+  };
+
+  // ---------- State ----------
+  let lang = store.get('lang') || ((navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en');
+  let interests = [];
+  try { interests = JSON.parse(store.get('interests') || '[]').filter(x => typeof x === 'string').slice(0, 10); } catch {}
+  let mode = 'home';      // home | waiting | chatting | ended
+  let sure = false;
+  let online = null;
+  let connected = false;
+  let typingSent = false, typingTimer = null;
+  let unread = 0;
+  let pendingFind = false;
+  const t = (k, vars) => (T[lang][k] || k).replace(/\{(\w+)\}/g, (_, v) => vars[v]);
+
+  function countryName(code) {
+    if (!code || code === 'ZZ') return '';
+    try { return new Intl.DisplayNames([lang], { type: 'region' }).of(code) || code; } catch { return code; }
+  }
+  const flag = code => /^[A-Z]{2}$/.test(code) && code !== 'ZZ'
+    ? String.fromCodePoint(...[...code].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '';
+
+  // ---------- Rendering ----------
+  function fillCountries() {
+    const mine = $('country').value || store.get('country') || guessCountry();
+    const want = $('wantCountry').value || store.get('wantCountry') || '';
+    const list = CODES.map(c => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1], lang));
+    for (const [sel, value, withNone] of [[$('country'), mine, true], [$('wantCountry'), want, false]]) {
+      sel.textContent = '';
+      if (withNone) sel.add(new Option(t('noCountry'), 'ZZ'));
+      for (const [c, n] of list) sel.add(new Option(n, c));
+      if (value && [...sel.options].some(o => o.value === value)) sel.value = value;
+    }
+  }
+  function guessCountry() {
+    const m = (navigator.language || '').match(/-([A-Za-z]{2})$/);
+    return m ? m[1].toUpperCase() : 'ZZ';
+  }
+  function renderChips() {
+    const box = $('chips');
+    box.querySelectorAll('.chip').forEach(n => n.remove());
+    for (const word of interests) {
+      const chip = document.createElement('span'); chip.className = 'chip';
+      const s = document.createElement('span'); s.textContent = word;
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
+      x.setAttribute('aria-label', 'remove ' + word);
+      x.onclick = () => { interests = interests.filter(w => w !== word); saveInterests(); renderChips(); };
+      chip.append(s, x); box.insertBefore(chip, $('interestInput'));
+    }
+    $('interestInput').placeholder = interests.length ? '' : t('interestsPh');
+  }
+  const saveInterests = () => store.set('interests', JSON.stringify(interests));
+  function addInterest(raw) {
+    for (const part of String(raw).split(/[,،\n]/)) {
+      const w = part.replace(/^#/, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+      if (!w || interests.length >= 10) continue;
+      if (!interests.some(x => x.toLowerCase() === w.toLowerCase())) interests.push(w);
+    }
+    saveInterests(); renderChips();
+  }
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.dataset.t); });
+    $('h1').innerHTML = T[lang].h1;          // fixed string from the table above
+    $('lang').textContent = t('langBtn');
+    $('text').placeholder = t('ph');
+    fillCountries(); renderChips(); renderOnline(); renderStop(); renderWho();
+  }
+  function renderOnline() {
+    $('online').classList.toggle('off', !connected);
+    $('onlineText').textContent = connected && online != null
+      ? t('online', { n: online.toLocaleString(lang) }) : t('offline');
+  }
+  function renderStop() {
+    const b = $('stop');
+    b.className = 'btn' + (mode === 'ended' ? ' new' : sure ? ' sure' : '');
+    b.textContent = mode === 'ended' ? t('next') : sure ? t('sure') : t('stop');
+    const k = document.createElement('small'); k.textContent = t('esc'); b.append(k);
+  }
+  function renderWho() {
+    $('who').textContent = mode === 'chatting' ? t('whoChat') : mode === 'waiting' ? t('whoWait') : mode === 'ended' ? t('whoEnd') : '';
+  }
+  function setMode(m) {
+    mode = m; sure = false;
+    $('home').hidden = m !== 'home';
+    $('chat').hidden = m === 'home';
+    const chatting = m === 'chatting';
+    $('text').disabled = !chatting; $('send').disabled = !chatting;
+    $('report').hidden = !(chatting || m === 'ended' && canReport);
+    $('typingText').textContent = '';
+    renderStop(); renderWho();
+    if (chatting) $('text').focus();
+  }
+  let canReport = false;
+
+  function line(cls, text) {
+    const d = document.createElement('div'); d.className = cls; d.textContent = text;
+    $('inner').append(d); scrollDown(); return d;
+  }
+  const sys = (text, strong) => line('sys' + (strong ? ' strong' : ''), text);
+  function bubble(mine, text) {
+    const d = document.createElement('div'); d.className = 'msg ' + (mine ? 'me' : 'them');
+    d.dir = 'auto';
+    const who = document.createElement('small'); who.textContent = mine ? t('you') : t('stranger');
+    d.append(who, document.createTextNode(text));
+    $('inner').append(d); scrollDown();
+  }
+  const scrollDown = () => { const l = $('log'); l.scrollTop = l.scrollHeight; };
+
+  // ---------- Connection ----------
+  let ws = null, retry = 0, wasLost = false;
+  function connect() {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws.onopen = () => {
+      connected = true; retry = 0; renderOnline();
+      if (wasLost && mode !== 'home') sys(t('back'));
+      wasLost = false;
+      if (pendingFind) { pendingFind = false; find(); }
+    };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } handle(m); };
+    ws.onclose = e => {
+      connected = false; renderOnline();
+      if (e.code === 4003 || e.code === 4008) return;      // banned / too many tabs: don't loop
+      if (mode === 'chatting' || mode === 'waiting') { sys(t('lost')); canReport = false; setMode('ended'); }
+      wasLost = true;
+      setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000));
+    };
+  }
+  const send = obj => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); };
+
+  function handle(m) {
+    switch (m.t) {
+      case 'hello':
+        online = m.online; renderOnline();
+        if (m.country && !store.get('country') && $('country').value === 'ZZ') $('country').value = m.country;
+        break;
+      case 'online': online = m.n; renderOnline(); break;
+      case 'waiting':
+        $('inner').textContent = '';
+        setMode('waiting');
+        sys(t(interests.length ? 'waitingInt' : 'waiting'));
+        break;
+      case 'matched': {
+        $('inner').textContent = '';
+        canReport = true;
+        setMode('chatting');
+        sys(t('matched'), true);
+        if (m.common && m.common.length) sys(t('common', { x: m.common.join(lang === 'ar' ? '، ' : ', ') }));
+        const name = countryName(m.country);
+        if (name) sys(t('from', { c: (flag(m.country) + ' ' + name).trim() }));
+        ping();
+        break;
+      }
+      case 'msg':
+        $('typingText').textContent = '';
+        bubble(false, String(m.text));
+        ping();
+        break;
+      case 'typing':
+        if (mode === 'chatting') $('typingText').textContent = m.on ? t('typing') : '';
+        break;
+      case 'ended':
+        if (mode === 'home') break;
+        sys(t(m.by === 'stranger' ? 'strangerLeft' : 'youLeft'), true);
+        setMode('ended');
+        break;
+      case 'reported': canReport = false; $('report').hidden = true; sys(t('reported')); break;
+      case 'banned': canReport = false; setMode('ended'); sys(t('banned'), true); break;
+      case 'error': sys(t(m.code === 'slow_down' ? 'slow' : 'tooMany')); break;
+    }
+  }
+
+  // Tab title nudge when a message arrives in the background
+  const baseTitle = document.title;
+  function ping() {
+    if (!document.hidden) return;
+    unread++; document.title = '(' + unread + ') ' + t('newMsg');
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { unread = 0; document.title = baseTitle; } });
+
+  // ---------- Actions ----------
+  function find() {
+    if (!connected) { pendingFind = true; setMode('waiting'); $('inner').textContent = ''; sys(t('offline')); return; }
+    const wantSel = document.querySelector('input[name=want]:checked').value;
+    send({
+      t: 'find',
+      interests,
+      country: $('country').value,
+      want: wantSel === 'pick' ? $('wantCountry').value : wantSel
+    });
+  }
+  function sendText() {
+    const box = $('text'); const text = box.value.trim();
+    if (!text || mode !== 'chatting') return;
+    send({ t: 'msg', text }); bubble(true, text);
+    box.value = ''; stopTyping(); box.focus();
+  }
+  function stopTyping() {
+    clearTimeout(typingTimer);
+    if (typingSent) { typingSent = false; send({ t: 'typing', on: false }); }
+  }
+  function stopPressed() {
+    if (mode === 'ended') return find();
+    if (mode === 'waiting') { pendingFind = false; send({ t: 'leave' }); if (!connected) setMode('ended'); return; }
+    if (mode === 'chatting') {
+      if (!sure) { sure = true; renderStop(); return; }
+      send({ t: 'leave' });
+    }
+  }
+
+  // ---------- Events ----------
+  $('interestInput').addEventListener('keydown', e => {
+    const inp = e.target;
+    if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addInterest(inp.value); inp.value = ''; }
+    else if (e.key === 'Backspace' && !inp.value && interests.length) { interests.pop(); saveInterests(); renderChips(); }
+  });
+  $('interestInput').addEventListener('blur', e => { if (e.target.value.trim()) { addInterest(e.target.value); e.target.value = ''; } });
+  $('chips').addEventListener('click', e => { if (e.target === $('chips')) $('interestInput').focus(); });
+  $('country').addEventListener('change', e => store.set('country', e.target.value));
+  $('wantCountry').addEventListener('change', e => store.set('wantCountry', e.target.value));
+  document.querySelectorAll('input[name=want]').forEach(r => r.addEventListener('change', () => {
+    $('wantCountry').hidden = document.querySelector('input[name=want]:checked').value !== 'pick';
+  }));
+  $('age').addEventListener('change', e => { $('start').disabled = !e.target.checked; });
+  $('start').addEventListener('click', () => {
+    const inp = $('interestInput');
+    if (inp.value.trim()) { addInterest(inp.value); inp.value = ''; }
+    find();
+  });
+  $('stop').addEventListener('click', stopPressed);
+  $('send').addEventListener('click', sendText);
+  $('text').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendText(); }
+  });
+  $('text').addEventListener('input', () => {
+    if (mode !== 'chatting') return;
+    if (sure) { sure = false; renderStop(); }
+    if (!typingSent) { typingSent = true; send({ t: 'typing', on: true }); }
+    clearTimeout(typingTimer); typingTimer = setTimeout(stopTyping, 2500);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && mode !== 'home') { e.preventDefault(); stopPressed(); }
+  });
+  $('report').addEventListener('click', () => { if (confirm(t('reportAsk'))) send({ t: 'report' }); });
+  $('brand').addEventListener('click', () => {
+    if (mode === 'chatting') return;                 // don't drop a live chat by accident
+    if (mode === 'waiting') { pendingFind = false; send({ t: 'leave' }); }
+    setMode('home');
+  });
+  $('lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; store.set('lang', lang); applyLang(); });
+
+  applyLang();
+  connect();
+})();
+</script>
+</body>
+</html>
