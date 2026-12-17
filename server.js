@@ -36,6 +36,7 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
   '.webmanifest': 'application/manifest+json'
@@ -157,7 +158,8 @@ function pair(a, b, shared) {
     send(me, {
       t: 'matched',
       common: me === a ? shared : sharedInterests(b, a),
-      country: other.country
+      country: other.country,
+      hue: other.hue
     });
   }
 }
@@ -228,7 +230,7 @@ wss.on('connection', (ws, req) => {
 
   const c = {
     id: nextId++, ws, ip, alive: true,
-    state: 'idle', interests: new Map(), country: 'ZZ', want: 'any',
+    state: 'idle', interests: new Map(), country: 'ZZ', want: 'any', hue: 0,
     since: 0, partner: null, room: null,
     lastPartner: 0, lastEnded: 0, lastRoom: null, lastFind: 0, msgTimes: []
   };
@@ -252,6 +254,7 @@ wss.on('connection', (ws, req) => {
         c.interests = parseInterests(m.interests);
         c.country = /^[A-Z]{2}$/.test(m.country) ? m.country : 'ZZ';
         c.want = (m.want === 'any' || m.want === 'same' || /^[A-Z]{2}$/.test(m.want)) ? m.want : 'any';
+        c.hue = Number.isInteger(m.hue) && m.hue >= 0 && m.hue < 360 ? m.hue : 0; // colour shown to the partner
         c.state = 'waiting'; c.since = now;
         send(c, { t: 'waiting' });
         runMatcher();
