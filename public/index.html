@@ -2,203 +2,296 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Real You - talk to someone new</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real You</title>
 <meta name="description" content="Real You: anonymous text chat with a stranger who shares your interests. No video, no sign-up.">
-<meta name="theme-color" content="#16141C">
+<meta name="theme-color" content="#0C0B11">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
+  /* Layout idea: no faces and no names, so each person is a colour made from what they typed.
+     Two soft orbs carry the whole identity: yours follows your keywords, the stranger's arrives on match. */
+  @font-face { font-family: "Readex"; font-weight: 160 700; font-display: swap; src: url(fonts/readex-arabic.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+  @font-face { font-family: "Readex"; font-weight: 160 700; font-display: swap; src: url(fonts/readex-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @property --me { syntax: "<number>"; inherits: true; initial-value: 25; }
+  @property --them { syntax: "<number>"; inherits: true; initial-value: 200; }
   :root {
-    --ink: #16141C;
-    --ink-2: #4A4756;
-    --ink-3: #8B8798;
-    --paper: #F6F3EC;
-    --card: #FFFFFF;
-    --line: #E4DFD3;
-    --you: #FF5A3C;      /* coral: "you" */
-    --you-soft: #FFE7E0;
-    --them: #1F8A7A;     /* teal: the stranger */
-    --them-soft: #E1F2EE;
-    --radius: 16px;
+    --bg: #0C0B11;
+    --ink: #F6F2EA;
+    --ink-2: #BDB8C9;
+    --ink-3: #8A8598;
+    --glass: rgba(255, 255, 255, .065);
+    --line: rgba(255, 255, 255, .14);
+    --danger: #FF6B5E;
+    --me: 25; --them: 200; --dir: 1;
+    --font: "Readex", "Segoe UI", system-ui, -apple-system, "Noto Sans Arabic", Tahoma, sans-serif;
+    color-scheme: dark;
+    transition: --me 1.1s ease, --them 1.1s ease;
   }
+  html[dir=rtl] { --dir: -1; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body {
-    background: var(--paper); color: var(--ink);
-    font: 16px/1.55 "Segoe UI", system-ui, -apple-system, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
-    display: flex; flex-direction: column;
-    -webkit-text-size-adjust: 100%;
-  }
+  body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--font); overflow: hidden; -webkit-text-size-adjust: 100%; }
   button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
   [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid oklch(0.85 0.14 var(--me)); outline-offset: 3px; }
+  .acc { color: oklch(0.82 0.15 var(--me)); }
+
+  /* ---------- Living background ---------- */
+  .stage { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
+  .orb {
+    position: absolute; left: 50%; top: 50%; width: 92vmax; height: 92vmax; margin: -46vmax 0 0 -46vmax; border-radius: 50%;
+    transition: transform 1.6s cubic-bezier(.22, .8, .2, 1), opacity 1.2s ease;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .orb.me { background: radial-gradient(closest-side, oklch(0.7 0.2 var(--me) / .95), oklch(0.5 0.2 calc(var(--me) + 55) / .5) 52%, transparent 100%); }
+  .orb.them { background: radial-gradient(closest-side, oklch(0.7 0.2 var(--them) / .95), oklch(0.5 0.2 calc(var(--them) - 55) / .5) 52%, transparent 100%); opacity: 0; transform: translate(calc(var(--dir) * -70vw), -60vh) scale(.5); animation-delay: -7s; }
+  @keyframes drift { from { translate: -2vmax 1.5vmax; } to { translate: 2.5vmax -2vmax; } }
+  @keyframes breathe { 0%, 100% { scale: .92; } 50% { scale: 1.08; } }
+  body[data-mode=home] .orb.me { transform: translate(calc(var(--dir) * 30vw), 34vh) scale(.95); opacity: .8; }
+  body[data-mode=waiting] .orb.me { transform: translate(0, 0) scale(.5); opacity: .95; animation: breathe 2.4s ease-in-out infinite; }
+  body[data-mode=chatting] .orb.me, body[data-mode=ended] .orb.me { transform: translate(calc(var(--dir) * 38vw), 40vh) scale(.72); opacity: .5; }
+  body[data-mode=chatting] .orb.them { transform: translate(calc(var(--dir) * -38vw), -40vh) scale(.72); opacity: .5; }
+  .grain { position: absolute; inset: 0; opacity: .09; mix-blend-mode: overlay; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  .app { position: relative; height: 100%; display: flex; flex-direction: column; }
 
   /* ---------- Header ---------- */
-  header {
-    display: flex; align-items: center; gap: 12px;
-    padding: 12px 20px; background: var(--ink); color: #fff; flex: none;
-  }
-  .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; background: none; border: 0; padding: 0; color: inherit; }
-  .brand svg { width: 34px; height: 34px; flex: none; }
-  .brand b { font-size: 21px; font-weight: 800; letter-spacing: -.02em; direction: ltr; }
-  .brand b span { color: var(--you); }
+  header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; flex: none; }
+  .brand { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; }
+  .brand svg { width: 32px; height: 32px; flex: none; }
+  .brand svg path { fill: oklch(0.8 0.16 var(--me)); }
+  .brand b { font-size: 20px; font-weight: 700; letter-spacing: -.02em; direction: ltr; }
+  .brand b span { color: oklch(0.82 0.15 var(--me)); }
   .spacer { flex: 1; }
-  .online { font-size: 14px; color: #CFCBDA; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-  .online i { width: 8px; height: 8px; border-radius: 50%; background: #55D6A0; display: block; }
-  .online.off i { background: #8B8798; }
-  .lang { background: transparent; border: 1px solid #4A4756; color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 14px; cursor: pointer; }
-  .lang:hover { border-color: #fff; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: #5BE3A8; box-shadow: 0 0 0 4px rgba(91, 227, 168, .18); }
+  .pill.off i { background: var(--ink-3); box-shadow: none; }
+  button.pill:hover { border-color: rgba(255, 255, 255, .4); color: var(--ink); }
 
   /* ---------- Home ---------- */
-  #home { flex: 1; overflow: auto; padding: 36px 20px 28px; }
-  .wrap { max-width: 560px; margin: 0 auto; }
-  h1 { font-size: clamp(34px, 7vw, 52px); line-height: 1.08; margin: 0 0 12px; letter-spacing: -.03em; font-weight: 800; }
-  h1 em { font-style: normal; color: var(--you); }
-  .sub { color: var(--ink-2); font-size: 18px; margin: 0 0 26px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
-  .field + .field { margin-top: 20px; }
-  label.h, .h { display: block; font-weight: 700; margin-bottom: 7px; }
-  .hint { color: var(--ink-3); font-size: 14px; margin-top: 6px; }
-  .chips {
-    display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
-    border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; min-height: 50px; cursor: text;
-    background: #fff;
-  }
-  .chips:focus-within { border-color: var(--ink); }
-  .chip { background: var(--you-soft); color: #9C2A14; border-radius: 999px; padding: 3px 6px 3px 12px; font-size: 15px; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
-  [dir=rtl] .chip { padding: 3px 12px 3px 6px; }
+  #home { flex: 1; overflow-y: auto; }
+  .grid { max-width: 1120px; margin: 0 auto; padding: clamp(12px, 4vh, 48px) 20px 28px; display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(24px, 5vw, 64px); align-items: center; min-height: 100%; }
+  h1 { font-size: clamp(42px, 7.4vw, 92px); line-height: 1; font-weight: 700; letter-spacing: -.035em; margin: 0 0 20px; text-wrap: balance; }
+  html[lang=ar] h1 { letter-spacing: 0; line-height: 1.2; }
+  h1 em { font-style: normal; color: oklch(0.82 0.15 var(--me)); }
+  .sub { font-size: clamp(17px, 2vw, 20px); color: var(--ink-2); margin: 0 0 22px; max-width: 30em; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .facts li { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+  .panel { background: rgba(14, 12, 20, .58); border: 1px solid var(--line); border-radius: 28px; padding: clamp(18px, 3vw, 28px); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px); display: flex; flex-direction: column; gap: 20px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .lbl { font-size: 14px; color: var(--ink-2); }
+  .lbl b { color: var(--ink); font-weight: 600; font-size: 17px; display: block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 62px; padding: 10px 12px; border-radius: 18px; background: rgba(0, 0, 0, .28); border: 1.5px solid var(--line); cursor: text; transition: border-color .2s; }
+  .chips:focus-within { border-color: oklch(0.82 0.15 var(--me)); }
+  .chips input { flex: 1; min-width: 90px; border: 0; outline: 0; background: transparent; font-size: 18px; padding: 6px 4px; }
+  .chips input::placeholder { color: var(--ink-3); }
+  .chip { --c: 25; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 5px 6px 5px 13px; border-radius: 999px; font-size: 15px;
+    background: oklch(0.7 0.17 var(--c) / .22); border: 1px solid oklch(0.8 0.15 var(--c) / .65); color: oklch(0.93 0.06 var(--c)); animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+  html[dir=rtl] .chip { padding: 5px 13px 5px 6px; }
+  .chip.plain { padding: 5px 13px; }
   .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .chip button { border: 0; background: none; cursor: pointer; color: inherit; font-size: 17px; line-height: 1; padding: 2px 5px; border-radius: 50%; }
-  .chip button:hover { background: rgba(0,0,0,.08); }
-  .chips input { border: 0; outline: 0; flex: 1; min-width: 130px; padding: 5px 2px; background: transparent; }
-  select {
-    width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff;
-  }
-  select:focus { outline: 0; border-color: var(--ink); }
-  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .seg label { position: relative; }
-  .seg input { position: absolute; opacity: 0; inset: 0; }
-  .seg span {
-    display: block; text-align: center; padding: 10px 6px; border: 1.5px solid var(--line); border-radius: 12px;
-    cursor: pointer; font-size: 15px; background: #fff;
-  }
-  .seg input:checked + span { border-color: var(--ink); background: var(--ink); color: #fff; }
-  .seg input:focus-visible + span { outline: 2px solid var(--you); outline-offset: 2px; }
-  #wantCountry { margin-top: 8px; }
-  .age { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; cursor: pointer; }
-  .age input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--you); flex: none; }
-  .btn {
-    border: 0; border-radius: 12px; padding: 13px 20px; font-weight: 700; cursor: pointer;
-    background: var(--you); color: #fff;
-  }
-  .btn:hover { filter: brightness(1.06); }
-  .btn:disabled { background: #D9D4C8; color: #8B8798; cursor: not-allowed; filter: none; }
-  #start { width: 100%; font-size: 18px; margin-top: 22px; padding: 15px; }
-  .rules { color: var(--ink-3); font-size: 14px; margin: 18px 2px 0; }
-  .legal { margin-top: 10px; } .legal a { color: var(--ink-2); }
+  .chip button { border: 0; background: none; color: inherit; font-size: 17px; line-height: 1; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
+  .chip button:hover { background: rgba(255, 255, 255, .16); }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+  .hint { font-size: 13px; color: var(--ink-3); }
+  select { width: 100%; height: 50px; padding: 0 14px; border-radius: 14px; background: rgba(0, 0, 0, .28); border: 1.5px solid var(--line); }
+  select:focus { outline: 0; border-color: oklch(0.82 0.15 var(--me)); }
+  select option { background: #17151F; color: var(--ink); }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 5px; border-radius: 16px; background: rgba(0, 0, 0, .28); border: 1.5px solid var(--line); }
+  .seg label { position: relative; display: block; }
+  .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .seg span { display: block; text-align: center; padding: 10px 4px; border-radius: 11px; font-size: 15px; color: var(--ink-2); transition: background .2s, color .2s; }
+  .seg input:checked + span { background: oklch(0.82 0.15 var(--me)); color: #0C0B11; font-weight: 600; }
+  .seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .age { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+  .age input { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border-radius: 8px; border: 1.5px solid var(--line); background: rgba(0, 0, 0, .28); display: grid; place-items: center; cursor: pointer; }
+  .age input:checked { background: oklch(0.82 0.15 var(--me)); border-color: transparent; }
+  .age input:checked::after { content: ""; width: 11px; height: 6px; border: solid #0C0B11; border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg) translate(1px, -1px); }
+  .age a { color: var(--ink); }
+  .go { height: 62px; border: 0; border-radius: 20px; font-size: 19px; font-weight: 700; color: #0C0B11; background: oklch(0.82 0.15 var(--me)); display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform .15s, box-shadow .3s, background .3s;
+    box-shadow: 0 10px 40px -10px oklch(0.75 0.18 var(--me) / .7); }
+  .go:hover { transform: translateY(-2px); }
+  .go:active { transform: scale(.98); }
+  .go svg { width: 22px; height: 22px; transition: transform .2s; }
+  html[dir=rtl] .go svg { transform: scaleX(-1); }
+  .go:disabled { background: rgba(255, 255, 255, .1); color: var(--ink-3); box-shadow: none; transform: none; cursor: not-allowed; }
+  .rules { font-size: 13px; color: var(--ink-2); margin: 0; }
+  .rules a { color: var(--ink-2); }
+
+  /* ---------- Searching ---------- */
+  #search { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; text-align: center; }
+  .radar { position: relative; width: 190px; height: 190px; display: grid; place-items: center; }
+  .radar i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .55); animation: ring 2.7s cubic-bezier(.2, .6, .3, 1) infinite; opacity: 0; }
+  .radar i:nth-child(2) { animation-delay: .9s; } .radar i:nth-child(3) { animation-delay: 1.8s; }
+  .radar b { width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 30px 8px rgba(255, 255, 255, .6); }
+  @keyframes ring { from { transform: scale(.12); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+  #search h2 { font-size: clamp(24px, 4vw, 34px); font-weight: 600; margin: 0; text-wrap: balance; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .ghost { height: 46px; padding: 0 22px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(12px); }
+  .ghost:hover { border-color: rgba(255, 255, 255, .45); }
 
   /* ---------- Chat ---------- */
   #chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--card); font-size: 14px; color: var(--ink-2); flex: none; }
-  .bar .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .link { background: none; border: 0; color: var(--ink-3); cursor: pointer; text-decoration: underline; padding: 4px; font-size: 14px; }
-  .link:hover { color: #B3261E; }
-  #log { flex: 1; overflow-y: auto; padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 6px; }
-  .inner { width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
-  .sys { color: var(--ink-3); font-size: 14px; text-align: center; padding: 4px 0; }
-  .sys.strong { color: var(--ink-2); font-weight: 600; }
-  .msg { max-width: 78%; padding: 8px 13px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .msg small { display: block; font-size: 12px; font-weight: 700; margin-bottom: 1px; }
-  .msg.me { align-self: flex-end; background: var(--you-soft); border-end-end-radius: 5px; }
-  .msg.me small { color: #C23A1F; }
-  .msg.them { align-self: flex-start; background: var(--them-soft); border-end-start-radius: 5px; }
-  .msg.them small { color: var(--them); }
-  #typing { height: 22px; font-size: 14px; color: var(--them); padding: 0 16px; flex: none; }
-  #typing div { max-width: 760px; margin: 0 auto; }
-  .compose { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); flex: none; align-items: stretch; }
-  .compose textarea {
-    flex: 1; resize: none; border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 12px; height: 50px; min-width: 0;
+  .top { display: flex; align-items: center; gap: 12px; margin: 0 12px; padding: 10px 14px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); flex: none; }
+  .pair { display: flex; flex: none; }
+  .pair i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--bg); background: oklch(0.78 0.17 var(--me)); }
+  .pair i + i { margin-inline-start: -8px; background: oklch(0.78 0.17 var(--them)); transition: opacity .6s, transform .6s; }
+  body:not([data-mode=chatting]) .pair i + i { opacity: 0; transform: scale(.3); }
+  .who { flex: 1; min-width: 0; font-size: 15px; }
+  .who b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who small { display: block; color: var(--ink-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .report { background: none; border: 0; color: var(--ink-3); font-size: 14px; padding: 8px; border-radius: 10px; flex: none; }
+  .report:hover, .report.sure { color: var(--danger); }
+  #log { flex: 1; overflow-y: auto; padding: 18px 16px 8px; }
+  .inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 7px; min-height: 100%; justify-content: flex-end; }
+  .intro { align-self: center; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; margin: 8px 0 18px; animation: rise .6s ease both; }
+  .intro p { margin: 0; font-size: 20px; font-weight: 600; }
+  .intro small { color: var(--ink-2); font-size: 14px; }
+  .sys { align-self: center; color: var(--ink-2); font-size: 14px; padding: 6px 14px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); margin: 6px 0; animation: rise .4s ease both; }
+  .msg { max-width: min(78%, 560px); padding: 10px 15px; border-radius: 22px; white-space: pre-wrap; overflow-wrap: anywhere; animation: rise .32s cubic-bezier(.2, .9, .3, 1.2) both; border: 1px solid transparent; }
+  .msg.me { align-self: flex-end; background: oklch(0.36 0.11 var(--me) / .92); border-color: oklch(0.7 0.16 var(--me) / .5); border-end-end-radius: 7px; }
+  .msg.them { align-self: flex-start; background: oklch(0.33 0.1 var(--them) / .92); border-color: oklch(0.7 0.16 var(--them) / .5); border-end-start-radius: 7px; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+  .dots { display: inline-flex; gap: 5px; padding: 6px 2px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: oklch(0.88 0.1 var(--them)); animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .18s; } .dots i:nth-child(3) { animation-delay: .36s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+  .bar { flex: none; padding: 10px 12px 14px; }
+  .compose, .endbar { max-width: 784px; margin: 0 auto; display: flex; gap: 8px; align-items: stretch; }
+  .compose { padding: 8px; border-radius: 26px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  .compose textarea { flex: 1; min-width: 0; height: 48px; resize: none; border: 0; outline: 0; background: transparent; padding: 12px 8px; }
+  .compose textarea::placeholder { color: var(--ink-3); }
+  .stop { flex: none; height: 48px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--line); background: rgba(0, 0, 0, .3); font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; transition: background .2s, border-color .2s; }
+  .stop kbd { font: inherit; font-size: 11px; font-weight: 400; color: var(--ink-3); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+  .stop.sure { background: var(--danger); border-color: transparent; color: #0C0B11; }
+  .stop.sure kbd { color: #0C0B11; border-color: rgba(0, 0, 0, .3); }
+  .send { flex: none; width: 48px; height: 48px; border-radius: 18px; border: 0; background: oklch(0.82 0.15 var(--me)); color: #0C0B11; display: grid; place-items: center; transition: transform .15s; }
+  .send:hover { transform: scale(1.06); }
+  .send svg { width: 22px; height: 22px; }
+  .send:disabled { background: rgba(255, 255, 255, .1); color: var(--ink-3); transform: none; }
+  .endbar { animation: rise .4s ease both; }
+  .endbar .go { flex: 1; height: 56px; }
+  .endbar .ghost { height: 56px; border-radius: 20px; }
+
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; align-items: start; gap: 22px; }
+    h1 { margin-bottom: 12px; }
+    .sub { margin-bottom: 14px; }
+    .orb { width: 130vmax; height: 130vmax; margin: -65vmax 0 0 -65vmax; }
+    body[data-mode=home] .orb.me { transform: translate(calc(var(--dir) * 20vw), 30vh) scale(.8); }
+    body[data-mode=waiting] .orb.me { transform: scale(.42); }
   }
-  .compose textarea:focus { outline: 0; border-color: var(--ink); }
-  .compose textarea:disabled { background: #F2EFE7; }
-  #stop { background: var(--ink); min-width: 92px; padding: 8px 12px; line-height: 1.15; }
-  #stop.sure { background: #B3261E; }
-  #stop.new { background: var(--them); }
-  #stop small { display: block; font-weight: 400; font-size: 11px; opacity: .7; }
   @media (max-width: 520px) {
-    .seg span { font-size: 14px; padding: 10px 2px; }
-    #stop { min-width: 74px; }
-    .msg { max-width: 88%; }
-    #stop small { display: none; }
+    header { padding: 12px 14px; }
+    .stop kbd { display: none; }
+    .msg { max-width: 86%; }
+    .seg span { font-size: 14px; }
+    .facts li { font-size: 13px; padding: 5px 11px; }
   }
 </style>
 </head>
-<body>
+<body data-mode="home">
 
-<header>
-  <button class="brand" id="brand" aria-label="Real You">
-    <svg viewBox="0 0 40 40" aria-hidden="true">
-      <path d="M6 5h20a8 8 0 0 1 8 8v7a8 8 0 0 1-8 8H16l-7 6v-6.4A8 8 0 0 1 3 20v-7a8 8 0 0 1 3-8z" fill="#FF5A3C"/>
-      <circle cx="18.5" cy="16.5" r="5.2" fill="#16141C"/>
-      <circle cx="18.5" cy="16.5" r="2" fill="#fff"/>
-    </svg>
-    <b>real<span>you</span></b>
-  </button>
-  <div class="spacer"></div>
-  <div class="online off" id="online"><i></i><span id="onlineText"></span></div>
-  <button class="lang" id="lang"></button>
-</header>
+<div class="stage" aria-hidden="true">
+  <div class="orb me"></div>
+  <div class="orb them"></div>
+  <div class="grain"></div>
+</div>
 
-<main id="home">
-  <div class="wrap">
-    <h1 id="h1"></h1>
-    <p class="sub" data-t="tagline"></p>
+<div class="app">
+  <header>
+    <button class="brand" id="brand" aria-label="Real You">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M6 5h20a8 8 0 0 1 8 8v7a8 8 0 0 1-8 8H16l-7 6v-6.4A8 8 0 0 1 3 20v-7a8 8 0 0 1 3-8z"/>
+        <circle cx="18.5" cy="16.5" r="5.2" fill="#0C0B11"/>
+        <circle cx="18.5" cy="16.5" r="2" fill="#fff"/>
+      </svg>
+      <b>real<span>you</span></b>
+    </button>
+    <div class="spacer"></div>
+    <div class="pill off" id="online"><i></i><span id="onlineText"></span></div>
+    <button class="pill" id="lang"></button>
+  </header>
 
-    <div class="card">
-      <div class="field">
-        <label class="h" for="interestInput" data-t="interestsLabel"></label>
-        <div class="chips" id="chips"><input id="interestInput" maxlength="30" autocomplete="off" enterkeyhint="done"></div>
-        <div class="hint" data-t="interestsHint"></div>
-      </div>
 
-      <div class="field">
-        <label class="h" for="country" data-t="countryLabel"></label>
-        <select id="country"></select>
-      </div>
+  <main id="home">
+    <div class="grid">
+      <section>
+        <h1 id="h1"></h1>
+        <p class="sub" data-t="tagline"></p>
+        <ul class="facts">
+          <li data-t="fact1"></li><li data-t="fact2"></li><li data-t="fact3"></li>
+        </ul>
+      </section>
 
-      <div class="field">
-        <span class="h" data-t="matchLabel"></span>
-        <div class="seg" role="radiogroup">
-          <label><input type="radio" name="want" value="any" checked><span data-t="any"></span></label>
-          <label><input type="radio" name="want" value="same"><span data-t="same"></span></label>
-          <label><input type="radio" name="want" value="pick"><span data-t="pick"></span></label>
+      <section class="panel">
+        <div class="field">
+          <label class="lbl" for="interestInput"><b data-t="interestsLabel"></b></label>
+          <div class="chips" id="chips"><input id="interestInput" maxlength="30" autocomplete="off" enterkeyhint="done"></div>
+          <div class="hint" data-t="interestsHint"></div>
         </div>
-        <select id="wantCountry" hidden></select>
-      </div>
 
-      <div class="field">
-        <label class="age"><input type="checkbox" id="age"><span data-t="age"></span></label>
-      </div>
+        <div class="field">
+          <label class="lbl" for="country" data-t="countryLabel"></label>
+          <select id="country"></select>
+        </div>
 
-      <button class="btn" id="start" disabled data-t="start"></button>
+        <div class="field">
+          <span class="lbl" data-t="matchLabel"></span>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="want" id="wantAny" value="any" checked><span data-t="any"></span></label>
+            <label><input type="radio" name="want" id="wantSame" value="same"><span data-t="same"></span></label>
+            <label><input type="radio" name="want" id="wantPick" value="pick"><span data-t="pick"></span></label>
+          </div>
+          <select id="wantCountry" hidden></select>
+        </div>
+
+        <label class="age"><input type="checkbox" id="age"><span id="ageText"></span></label>
+
+        <button class="go" id="start" disabled>
+          <span data-t="start"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <p class="rules" data-t="rules"></p>
+      </section>
     </div>
-    <p class="rules" data-t="rules"></p>
-    <p class="rules legal"><a href="terms.html" data-t="termsLink"></a> · <a href="privacy.html" data-t="privacyLink"></a></p>
-  </div>
-</main>
+  </main>
 
-<main id="chat" hidden>
-  <div class="bar">
-    <div class="who" id="who"></div>
-    <button class="link" id="report" data-t="report" hidden></button>
-  </div>
-  <div id="log"><div class="inner" id="inner"></div></div>
-  <div id="typing"><div id="typingText"></div></div>
-  <div class="compose">
-    <button class="btn" id="stop"></button>
-    <textarea id="text" maxlength="2000" disabled enterkeyhint="send"></textarea>
-    <button class="btn" id="send" disabled data-t="send"></button>
-  </div>
-</main>
+  <main id="search" hidden>
+    <div class="radar" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+    <h2 id="searchTitle"></h2>
+    <div class="row" id="searchChips"></div>
+    <button class="ghost" id="cancel" data-t="cancel"></button>
+  </main>
+
+  <main id="chat" hidden>
+    <div class="top">
+      <div class="pair" aria-hidden="true"><i></i><i></i></div>
+      <div class="who"><b id="whoTitle"></b><small id="whoSub"></small></div>
+      <button class="report" id="report" data-t="report" hidden></button>
+    </div>
+    <div id="log"><div class="inner" id="inner"></div></div>
+    <div class="bar">
+      <div class="compose" id="compose">
+        <button class="stop" id="stop"></button>
+        <textarea id="text" maxlength="2000" enterkeyhint="send"></textarea>
+        <button class="send" id="send" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+      <div class="endbar" id="endbar" hidden>
+        <button class="go" id="again">
+          <span data-t="next"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <button class="ghost" id="edit" data-t="edit"></button>
+      </div>
+    </div>
+  </main>
+</div>
 
 <script>
 (() => {
@@ -208,37 +301,37 @@
   const T = {
     en: {
       h1: 'Be the <em>real you.</em>',
-      tagline: 'Talk to someone new. Text only, no sign-up, no profile.',
-      interestsLabel: 'What do you want to talk about?',
+      tagline: 'Talk to a stranger who cares about the same things. Text only. Nobody knows who you are, so you can say what you actually think.',
+      fact1: 'No name', fact2: 'No photo', fact3: 'No history',
+      interestsLabel: 'What is on your mind?',
       interestsPh: 'football, anime, startups…',
-      interestsHint: 'Type any keyword and press Enter. Leave it empty to meet anyone.',
+      interestsHint: 'Type any word and press Enter. Your words set your colour. Leave it empty to meet anyone.',
       countryLabel: 'Your country',
       noCountry: 'Prefer not to say',
       matchLabel: 'Match me with',
-      any: 'Anyone', same: 'My country', pick: 'A country I choose',
-      age: 'I am 18 or older, and I accept the Terms of Use and Privacy Policy.',
-      termsLink: 'Terms of Use', privacyLink: 'Privacy Policy',
-      start: 'Start chatting',
-      rules: 'Rules: you must be 18+. Don\'t share personal details like your full name, address or passwords. No threats, no harassment, nothing illegal. Use Report if someone crosses the line; reported chats may be reviewed.',
+      any: 'Anyone', same: 'My country', pick: 'I choose',
+      age: 'I am 18 or older and I accept the {terms} and {privacy}.',
+      termsLink: 'Terms', privacyLink: 'Privacy Policy',
+      start: 'Find someone',
+      rules: 'Keep personal details to yourself. No threats, no harassment, nothing illegal. Use Report if someone crosses the line.',
       online: '{n} online', offline: 'connecting…',
       waiting: 'Looking for someone…',
-      waitingInt: 'Looking for someone who likes the same things…',
-      matched: 'You are now talking to a stranger. Say hi!',
-      common: 'You both like: {x}',
-      from: 'Stranger is from {c}',
-      whoChat: 'Talking to a stranger', whoWait: 'Searching…', whoEnd: 'Chat ended',
-      typing: 'Stranger is typing…',
-      strangerLeft: 'Stranger has left the chat.',
+      waitingInt: 'Looking for someone into',
+      cancel: 'Cancel',
+      matched: 'You are connected. Say hi.',
+      common: 'You both like',
+      noCommon: 'A random stranger',
+      from: 'From {c}',
+      stranger: 'Stranger', ended: 'Chat ended', searching: 'Searching',
+      strangerLeft: 'The stranger left.',
       youLeft: 'You left the chat.',
-      you: 'You', stranger: 'Stranger',
-      stop: 'Stop', sure: 'Sure?', next: 'New chat', esc: 'Esc',
-      send: 'Send', ph: 'Type a message…',
-      report: 'Report',
-      reportAsk: 'Report this stranger and end the chat?',
+      stop: 'Stop', sure: 'Sure?', next: 'New chat', edit: 'Change interests',
+      ph: 'Type a message…',
+      report: 'Report', reportSure: 'Report and end?',
       reported: 'Report sent. Thank you.',
-      banned: 'You have been temporarily blocked after several reports. Try again later.',
+      banned: 'You are temporarily blocked after several reports. Try again later.',
       slow: 'You are sending messages too fast.',
-      tooMany: 'Too many tabs open from your connection.',
+      tooMany: 'Too many tabs are open from your connection.',
       lost: 'Connection lost. Reconnecting…',
       back: 'Connected again.',
       langBtn: 'العربية',
@@ -246,33 +339,33 @@
     },
     ar: {
       h1: 'خليك <em>على حقيقتك.</em>',
-      tagline: 'اتكلم مع حد جديد. كتابة بس، من غير تسجيل ومن غير بروفايل.',
-      interestsLabel: 'عايز تتكلم في إيه؟',
+      tagline: 'اتكلم مع شخص غريب مهتم بنفس اللي انت مهتم بيه. كتابة بس. محدش يعرف انت مين، فتقدر تقول اللي في دماغك فعلًا.',
+      fact1: 'من غير اسم', fact2: 'من غير صورة', fact3: 'من غير سجل',
+      interestsLabel: 'إيه اللي في دماغك؟',
       interestsPh: 'كورة، أنمي، بيزنس…',
-      interestsHint: 'اكتب أي كلمة ودوس Enter. سيبها فاضية لو عايز تقابل أي حد.',
+      interestsHint: 'اكتب أي كلمة ودوس Enter. كلماتك هي اللي بتحدد لونك. سيبها فاضية لو عايز تقابل أي حد.',
       countryLabel: 'بلدك',
       noCountry: 'مش عايز أحدد',
       matchLabel: 'وصّلني بـ',
-      any: 'أي حد', same: 'نفس بلدي', pick: 'دولة أختارها',
-      age: 'عندي 18 سنة أو أكتر، وموافق على شروط الاستخدام وسياسة الخصوصية.',
-      termsLink: 'شروط الاستخدام', privacyLink: 'سياسة الخصوصية',
-      start: 'ابدأ الشات',
-      rules: 'القواعد: لازم يكون سنك 18+. متشاركش بيانات شخصية زي اسمك الكامل أو عنوانك أو أي باسورد. ممنوع التهديد والمضايقة وأي حاجة مخالفة للقانون. لو حد تجاوز دوس "بلّغ"، والمحادثات المبلَّغ عنها ممكن تتراجع.',
+      any: 'أي حد', same: 'نفس بلدي', pick: 'أنا أختار',
+      age: 'عندي 18 سنة أو أكتر، وموافق على {terms} و{privacy}.',
+      termsLink: 'الشروط', privacyLink: 'سياسة الخصوصية',
+      start: 'دوّر على حد',
+      rules: 'خلّي بياناتك الشخصية لنفسك. ممنوع التهديد والمضايقة وأي حاجة مخالفة للقانون. لو حد تجاوز دوس "بلّغ".',
       online: '{n} أونلاين', offline: 'جاري الاتصال…',
       waiting: 'بندوّر على حد…',
-      waitingInt: 'بندوّر على حد بيحب نفس الحاجات…',
-      matched: 'انت دلوقتي بتكلم شخص غريب. قول أهلًا!',
-      common: 'انتو الاتنين بتحبوا: {x}',
-      from: 'الطرف التاني من {c}',
-      whoChat: 'بتكلم شخص غريب', whoWait: 'جاري البحث…', whoEnd: 'الشات انتهى',
-      typing: 'الطرف التاني بيكتب…',
-      strangerLeft: 'الطرف التاني خرج من الشات.',
+      waitingInt: 'بندوّر على حد مهتم بـ',
+      cancel: 'إلغاء',
+      matched: 'اتوصّلتوا. قول أهلًا.',
+      common: 'انتو الاتنين بتحبوا',
+      noCommon: 'شخص غريب عشوائي',
+      from: 'من {c}',
+      stranger: 'غريب', ended: 'الشات انتهى', searching: 'جاري البحث',
+      strangerLeft: 'الطرف التاني خرج.',
       youLeft: 'انت خرجت من الشات.',
-      you: 'انت', stranger: 'غريب',
-      stop: 'إنهاء', sure: 'متأكد؟', next: 'شات جديد', esc: 'Esc',
-      send: 'ابعت', ph: 'اكتب رسالة…',
-      report: 'بلّغ',
-      reportAsk: 'تبلّغ عن الشخص ده وتنهي الشات؟',
+      stop: 'إنهاء', sure: 'متأكد؟', next: 'شات جديد', edit: 'غيّر الاهتمامات',
+      ph: 'اكتب رسالة…',
+      report: 'بلّغ', reportSure: 'تبلّغ وتنهي؟',
       reported: 'البلاغ اتبعت. شكرًا.',
       banned: 'اتحظرت مؤقتًا بعد كذا بلاغ. جرّب تاني بعدين.',
       slow: 'انت بتبعت رسايل بسرعة زيادة.',
@@ -287,6 +380,7 @@
   const CODES = ('AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW').split(' ');
 
   const $ = id => document.getElementById(id);
+  const root = document.documentElement;
   const store = {
     get(k) { try { return localStorage.getItem('ry_' + k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem('ry_' + k, v); } catch {} }
@@ -297,13 +391,30 @@
   let interests = [];
   try { interests = JSON.parse(store.get('interests') || '[]').filter(x => typeof x === 'string').slice(0, 10); } catch {}
   let mode = 'home';      // home | waiting | chatting | ended
-  let sure = false;
-  let online = null;
-  let connected = false;
-  let typingSent = false, typingTimer = null;
-  let unread = 0;
-  let pendingFind = false;
+  let sure = false, sureTimer = null;
+  let online = null, connected = false;
+  let typingSent = false, typingTimer = null, typingEl = null;
+  let unread = 0, pendingFind = false, canReport = false;
+  let partner = null;     // { country, common }
+  const baseHue = Math.floor(Math.random() * 360);
   const t = (k, vars) => (T[lang][k] || k).replace(/\{(\w+)\}/g, (_, v) => vars[v]);
+
+  // ---------- Colour from words ----------
+  // Same folding as the server, so the same word gives both people the same colour.
+  const fold = s => String(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[#,،]/g, ' ').replace(/\s+/g, ' ').trim();
+  function hueOf(word) {
+    let h = 2166136261;
+    for (const ch of fold(word)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+    return (h >>> 0) % 360;
+  }
+  function myHue() {
+    if (!interests.length) return baseHue;
+    let x = 0, y = 0;
+    for (const w of interests) { const a = hueOf(w) * Math.PI / 180; x += Math.cos(a); y += Math.sin(a); }
+    if (Math.hypot(x, y) < .25) return hueOf(interests[0]);
+    return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360) % 360;
+  }
+  const paint = () => root.style.setProperty('--me', myHue());
 
   function countryName(code) {
     if (!code || code === 'ZZ') return '';
@@ -313,6 +424,38 @@
     ? String.fromCodePoint(...[...code].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '';
 
   // ---------- Rendering ----------
+  function chipEl(word, removable) {
+    const chip = document.createElement('span'); chip.className = 'chip' + (removable ? '' : ' plain');
+    chip.style.setProperty('--c', hueOf(word));
+    const s = document.createElement('span'); s.textContent = word; chip.append(s);
+    if (removable) {
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
+      x.setAttribute('aria-label', 'remove ' + word);
+      x.onclick = () => { interests = interests.filter(w => w !== word); saveInterests(); renderChips(); };
+      chip.append(x);
+    }
+    return chip;
+  }
+  function renderChips() {
+    const box = $('chips');
+    const have = new Set();
+    box.querySelectorAll('.chip').forEach(n => { if (interests.includes(n.dataset.w)) have.add(n.dataset.w); else n.remove(); });
+    for (const word of interests) {
+      if (have.has(word)) continue;
+      const c = chipEl(word, true); c.dataset.w = word; box.insertBefore(c, $('interestInput'));
+    }
+    $('interestInput').placeholder = interests.length ? '' : t('interestsPh');
+    paint();
+  }
+  const saveInterests = () => store.set('interests', JSON.stringify(interests));
+  function addInterest(raw) {
+    for (const part of String(raw).split(/[,،\n]/)) {
+      const w = part.replace(/^#/, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+      if (!w || interests.length >= 10) continue;
+      if (!interests.some(x => fold(x) === fold(w))) interests.push(w);
+    }
+    saveInterests(); renderChips();
+  }
   function fillCountries() {
     const mine = $('country').value || store.get('country') || guessCountry();
     const want = $('wantCountry').value || store.get('wantCountry') || '';
@@ -328,86 +471,104 @@
     const m = (navigator.language || '').match(/-([A-Za-z]{2})$/);
     return m ? m[1].toUpperCase() : 'ZZ';
   }
-  function renderChips() {
-    const box = $('chips');
-    box.querySelectorAll('.chip').forEach(n => n.remove());
-    for (const word of interests) {
-      const chip = document.createElement('span'); chip.className = 'chip';
-      const s = document.createElement('span'); s.textContent = word;
-      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
-      x.setAttribute('aria-label', 'remove ' + word);
-      x.onclick = () => { interests = interests.filter(w => w !== word); saveInterests(); renderChips(); };
-      chip.append(s, x); box.insertBefore(chip, $('interestInput'));
+  function renderAge() {
+    const box = $('ageText'); box.textContent = '';
+    const parts = T[lang].age.split(/(\{terms\}|\{privacy\})/);
+    for (const p of parts) {
+      if (p === '{terms}' || p === '{privacy}') {
+        const a = document.createElement('a');
+        a.href = p === '{terms}' ? 'terms.html' : 'privacy.html';
+        a.textContent = t(p === '{terms}' ? 'termsLink' : 'privacyLink');
+        box.append(a);
+      } else box.append(p);
     }
-    $('interestInput').placeholder = interests.length ? '' : t('interestsPh');
   }
-  const saveInterests = () => store.set('interests', JSON.stringify(interests));
-  function addInterest(raw) {
-    for (const part of String(raw).split(/[,،\n]/)) {
-      const w = part.replace(/^#/, '').replace(/\s+/g, ' ').trim().slice(0, 30);
-      if (!w || interests.length >= 10) continue;
-      if (!interests.some(x => x.toLowerCase() === w.toLowerCase())) interests.push(w);
-    }
-    saveInterests(); renderChips();
-  }
-
   function applyLang() {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.dataset.t); });
     $('h1').innerHTML = T[lang].h1;          // fixed string from the table above
     $('lang').textContent = t('langBtn');
     $('text').placeholder = t('ph');
-    fillCountries(); renderChips(); renderOnline(); renderStop(); renderWho();
+    renderAge(); fillCountries(); renderChips(); renderOnline(); renderStop(); renderWho(); renderSearch();
   }
   function renderOnline() {
     $('online').classList.toggle('off', !connected);
-    $('onlineText').textContent = connected && online != null
-      ? t('online', { n: online.toLocaleString(lang) }) : t('offline');
+    $('onlineText').textContent = connected && online != null ? t('online', { n: online.toLocaleString(lang) }) : t('offline');
   }
   function renderStop() {
-    const b = $('stop');
-    b.className = 'btn' + (mode === 'ended' ? ' new' : sure ? ' sure' : '');
-    b.textContent = mode === 'ended' ? t('next') : sure ? t('sure') : t('stop');
-    const k = document.createElement('small'); k.textContent = t('esc'); b.append(k);
+    const b = $('stop'); b.className = 'stop' + (sure ? ' sure' : '');
+    b.textContent = sure ? t('sure') : t('stop');
+    const k = document.createElement('kbd'); k.textContent = 'Esc'; b.append(k);
   }
   function renderWho() {
-    $('who').textContent = mode === 'chatting' ? t('whoChat') : mode === 'waiting' ? t('whoWait') : mode === 'ended' ? t('whoEnd') : '';
+    if (mode === 'chatting' && partner) {
+      const name = countryName(partner.country);
+      $('whoTitle').textContent = t('stranger') + (name ? ' · ' + (flag(partner.country) + ' ' + name).trim() : '');
+      $('whoSub').textContent = partner.common.length ? t('common') + ': ' + partner.common.join(lang === 'ar' ? '، ' : ', ') : t('noCommon');
+    } else {
+      $('whoTitle').textContent = mode === 'ended' ? t('ended') : t('searching');
+      $('whoSub').textContent = '';
+    }
+  }
+  function renderSearch() {
+    $('searchTitle').textContent = t(interests.length ? 'waitingInt' : 'waiting');
+    const box = $('searchChips'); box.textContent = '';
+    for (const w of interests) box.append(chipEl(w, false));
   }
   function setMode(m) {
-    mode = m; sure = false;
+    mode = m; sure = false; clearTimeout(sureTimer);
+    document.body.dataset.mode = m;
     $('home').hidden = m !== 'home';
-    $('chat').hidden = m === 'home';
-    const chatting = m === 'chatting';
-    $('text').disabled = !chatting; $('send').disabled = !chatting;
-    $('report').hidden = !(chatting || m === 'ended' && canReport);
-    $('typingText').textContent = '';
+    $('search').hidden = m !== 'waiting';
+    $('chat').hidden = !(m === 'chatting' || m === 'ended');
+    $('compose').hidden = m !== 'chatting';
+    $('endbar').hidden = m !== 'ended';
+    $('report').hidden = !((m === 'chatting' || m === 'ended') && canReport);
+    resetReport(); showTyping(false);
     renderStop(); renderWho();
-    if (chatting) $('text').focus();
+    if (m === 'waiting') renderSearch();
+    if (m === 'chatting') $('text').focus();
+    if (m === 'ended') $('again').focus();
   }
-  let canReport = false;
 
-  function line(cls, text) {
-    const d = document.createElement('div'); d.className = cls; d.textContent = text;
-    $('inner').append(d); scrollDown(); return d;
-  }
-  const sys = (text, strong) => line('sys' + (strong ? ' strong' : ''), text);
-  function bubble(mine, text) {
-    const d = document.createElement('div'); d.className = 'msg ' + (mine ? 'me' : 'them');
-    d.dir = 'auto';
-    const who = document.createElement('small'); who.textContent = mine ? t('you') : t('stranger');
-    d.append(who, document.createTextNode(text));
-    $('inner').append(d); scrollDown();
-  }
   const scrollDown = () => { const l = $('log'); l.scrollTop = l.scrollHeight; };
+  function add(el) { if (typingEl && typingEl.isConnected) $('inner').insertBefore(el, typingEl); else $('inner').append(el); scrollDown(); }
+  function sys(text) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = text; add(d); }
+  function bubble(mine, text) {
+    const d = document.createElement('div'); d.className = 'msg ' + (mine ? 'me' : 'them'); d.dir = 'auto'; d.textContent = text; add(d);
+  }
+  function showTyping(on) {
+    if (!on) { if (typingEl) typingEl.remove(); return; }
+    if (!typingEl) {
+      typingEl = document.createElement('div'); typingEl.className = 'msg them';
+      const dots = document.createElement('span'); dots.className = 'dots';
+      dots.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+      typingEl.append(dots);
+    }
+    $('inner').append(typingEl); scrollDown();
+  }
+  function intro(m) {
+    const d = document.createElement('div'); d.className = 'intro';
+    const p = document.createElement('p'); p.textContent = t('matched'); d.append(p);
+    if (m.common.length) {
+      const s = document.createElement('small'); s.textContent = t('common'); d.append(s);
+      const row = document.createElement('div'); row.className = 'row';
+      for (const w of m.common) row.append(chipEl(w, false));
+      d.append(row);
+    }
+    const name = countryName(m.country);
+    if (name) { const s = document.createElement('small'); s.textContent = t('from', { c: (flag(m.country) + ' ' + name).trim() }); d.append(s); }
+    $('inner').append(d);
+  }
 
+  /*TRANSPORT-START*/
   // ---------- Connection ----------
   let ws = null, retry = 0, wasLost = false;
   function connect() {
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
     ws.onopen = () => {
       connected = true; retry = 0; renderOnline();
-      if (wasLost && mode !== 'home') sys(t('back'));
+      if (wasLost && (mode === 'chatting' || mode === 'ended')) sys(t('back'));
       wasLost = false;
       if (pendingFind) { pendingFind = false; find(); }
     };
@@ -415,12 +576,15 @@
     ws.onclose = e => {
       connected = false; renderOnline();
       if (e.code === 4003 || e.code === 4008) return;      // banned / too many tabs: don't loop
-      if (mode === 'chatting' || mode === 'waiting') { sys(t('lost')); canReport = false; setMode('ended'); }
+      if (mode === 'chatting') { canReport = false; setMode('ended'); sys(t('lost')); }
+      else if (mode === 'waiting') pendingFind = true;
       wasLost = true;
       setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000));
     };
   }
   const send = obj => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); };
+  const boot = () => connect();
+  /*TRANSPORT-END*/
 
   function handle(m) {
     switch (m.t) {
@@ -429,59 +593,38 @@
         if (m.country && !store.get('country') && $('country').value === 'ZZ') $('country').value = m.country;
         break;
       case 'online': online = m.n; renderOnline(); break;
-      case 'waiting':
-        $('inner').textContent = '';
-        setMode('waiting');
-        sys(t(interests.length ? 'waitingInt' : 'waiting'));
-        break;
+      case 'waiting': partner = null; setMode('waiting'); break;
       case 'matched': {
-        $('inner').textContent = '';
-        canReport = true;
-        setMode('chatting');
-        sys(t('matched'), true);
-        if (m.common && m.common.length) sys(t('common', { x: m.common.join(lang === 'ar' ? '، ' : ', ') }));
-        const name = countryName(m.country);
-        if (name) sys(t('from', { c: (flag(m.country) + ' ' + name).trim() }));
-        ping();
+        partner = { country: m.country, common: Array.isArray(m.common) ? m.common.map(String) : [] };
+        root.style.setProperty('--them', Number.isFinite(m.hue) ? m.hue : 200);
+        $('inner').textContent = ''; canReport = true;
+        setMode('chatting'); intro(partner); ping();
         break;
       }
-      case 'msg':
-        $('typingText').textContent = '';
-        bubble(false, String(m.text));
-        ping();
-        break;
-      case 'typing':
-        if (mode === 'chatting') $('typingText').textContent = m.on ? t('typing') : '';
-        break;
+      case 'msg': showTyping(false); bubble(false, String(m.text)); ping(); break;
+      case 'typing': if (mode === 'chatting') showTyping(!!m.on); break;
       case 'ended':
-        if (mode === 'home') break;
-        sys(t(m.by === 'stranger' ? 'strangerLeft' : 'youLeft'), true);
-        setMode('ended');
+        if (mode === 'waiting' || mode === 'home') { setMode('home'); break; }
+        setMode('ended'); sys(t(m.by === 'stranger' ? 'strangerLeft' : 'youLeft'));
         break;
       case 'reported': canReport = false; $('report').hidden = true; sys(t('reported')); break;
-      case 'banned': canReport = false; setMode('ended'); sys(t('banned'), true); break;
-      case 'error': sys(t(m.code === 'slow_down' ? 'slow' : 'tooMany')); break;
+      case 'banned': canReport = false; pendingFind = false; setMode('home'); toast(t('banned')); break;
+      case 'error': if (mode === 'chatting') sys(t(m.code === 'slow_down' ? 'slow' : 'tooMany')); else toast(t('tooMany')); break;
     }
   }
+  function toast(text) { $('rulesText').textContent = text; $('rulesText').style.color = 'var(--danger)'; }
 
   // Tab title nudge when a message arrives in the background
   const baseTitle = document.title;
-  function ping() {
-    if (!document.hidden) return;
-    unread++; document.title = '(' + unread + ') ' + t('newMsg');
-  }
+  function ping() { if (!document.hidden) return; unread++; document.title = '(' + unread + ') ' + t('newMsg'); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { unread = 0; document.title = baseTitle; } });
 
   // ---------- Actions ----------
   function find() {
-    if (!connected) { pendingFind = true; setMode('waiting'); $('inner').textContent = ''; sys(t('offline')); return; }
+    paint();
+    if (!connected) { pendingFind = true; setMode('waiting'); return; }
     const wantSel = document.querySelector('input[name=want]:checked').value;
-    send({
-      t: 'find',
-      interests,
-      country: $('country').value,
-      want: wantSel === 'pick' ? $('wantCountry').value : wantSel
-    });
+    send({ t: 'find', interests, country: $('country').value, hue: myHue(), want: wantSel === 'pick' ? $('wantCountry').value : wantSel });
   }
   function sendText() {
     const box = $('text'); const text = box.value.trim();
@@ -495,12 +638,16 @@
   }
   function stopPressed() {
     if (mode === 'ended') return find();
-    if (mode === 'waiting') { pendingFind = false; send({ t: 'leave' }); if (!connected) setMode('ended'); return; }
-    if (mode === 'chatting') {
-      if (!sure) { sure = true; renderStop(); return; }
-      send({ t: 'leave' });
+    if (mode === 'waiting') { pendingFind = false; send({ t: 'leave' }); if (!connected) setMode('home'); return; }
+    if (mode !== 'chatting') return;
+    if (!sure) {
+      sure = true; renderStop();
+      sureTimer = setTimeout(() => { sure = false; renderStop(); }, 3000);
+      return;
     }
+    send({ t: 'leave' });
   }
+  function resetReport() { const r = $('report'); clearTimeout(r._t); r.classList.remove('sure'); r.textContent = t('report'); }
 
   // ---------- Events ----------
   $('interestInput').addEventListener('keydown', e => {
@@ -521,21 +668,29 @@
     if (inp.value.trim()) { addInterest(inp.value); inp.value = ''; }
     find();
   });
+  $('cancel').addEventListener('click', stopPressed);
   $('stop').addEventListener('click', stopPressed);
+  $('again').addEventListener('click', find);
+  $('edit').addEventListener('click', () => { setMode('home'); $('interestInput').focus(); });
   $('send').addEventListener('click', sendText);
   $('text').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendText(); }
   });
   $('text').addEventListener('input', () => {
     if (mode !== 'chatting') return;
-    if (sure) { sure = false; renderStop(); }
+    if (sure) { sure = false; clearTimeout(sureTimer); renderStop(); }
     if (!typingSent) { typingSent = true; send({ t: 'typing', on: true }); }
     clearTimeout(typingTimer); typingTimer = setTimeout(stopTyping, 2500);
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && mode !== 'home') { e.preventDefault(); stopPressed(); }
+    if (e.key === 'Escape' && (mode === 'chatting' || mode === 'waiting')) { e.preventDefault(); stopPressed(); }
   });
-  $('report').addEventListener('click', () => { if (confirm(t('reportAsk'))) send({ t: 'report' }); });
+  $('report').addEventListener('click', () => {
+    const r = $('report');
+    if (r.classList.contains('sure')) { resetReport(); send({ t: 'report' }); return; }
+    r.classList.add('sure'); r.textContent = t('reportSure');
+    r._t = setTimeout(resetReport, 3500);
+  });
   $('brand').addEventListener('click', () => {
     if (mode === 'chatting') return;                 // don't drop a live chat by accident
     if (mode === 'waiting') { pendingFind = false; send({ t: 'leave' }); }
@@ -543,8 +698,9 @@
   });
   $('lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; store.set('lang', lang); applyLang(); });
 
+  document.querySelector('.rules').id = 'rulesText';
   applyLang();
-  connect();
+  boot();
 })();
 </script>
 </body>
